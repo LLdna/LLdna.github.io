@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>LL-web</title>
+    <style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#dcf0e7;overflow:hidden;height:100dvh;color:#1e293b}
+#canvasWrapper{position:relative;width:100vw;height:100dvh;background:#dcf0e7;touch-action:none;overflow:hidden}
+#mainCanvas{display:block;width:100%;height:100%;background:transparent;touch-action:none;cursor:grab}
+.top-bar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:5px 8px;background:rgba(255,255,255,.84);backdrop-filter:blur(12px);border:1px solid rgba(56,142,112,.25);border-radius:14px;box-shadow:0 8px 24px rgba(15,60,45,.12);width:max-content;max-width:calc(100vw - 16px)}
+.tb-btn,.tb-sel{height:30px;border-radius:9px;border:1px solid rgba(56,142,112,.22);background:rgba(240,250,246,.92);color:#134e4a;font-size:12px;font-weight:600;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;outline:none}
+.tb-open{background:#0d9488;border-color:#0f766e;color:#fff;gap:4px;flex-shrink:0}
+.tb-sel{max-width:96px}
+.tb-gear{width:30px;padding:0;flex-shrink:0}
+#subMenu{position:absolute;top:58px;right:12px;z-index:25;display:none;flex-direction:column;gap:6px;padding:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border:1px solid rgba(56,142,112,.25);border-radius:12px;box-shadow:0 10px 28px rgba(15,60,45,.16)}
+#subMenu button{height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(56,142,112,.18);background:#f0fdfa;color:#115e59;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+#subMenu button.active{background:#ccfbf1;border-color:#0d9488;color:#0f766e}
+#info-bar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:15;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border:1px solid rgba(13,148,136,.3);border-radius:14px;padding:8px 16px;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(15,60,45,.14);min-width:185px;max-width:calc(100vw - 124px);font-size:12px;line-height:1.45}
+#info-bar .stake{font-size:16px;font-weight:700;color:#0f766e}
+#info-bar .offset{color:#1e293b;font-weight:600}
+#info-bar .azimuth{color:#64748b;font-size:11px}
+#info-bar .status{color:#dc2626;font-weight:600}
+.fab{position:fixed;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border:1px solid rgba(56,142,112,.28);color:#115e59;box-shadow:0 6px 18px rgba(15,60,45,.15);cursor:pointer;z-index:20;display:flex;align-items:center;justify-content:center}
+.fab:disabled{opacity:.4;cursor:default}
+.fab svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#locate-btn{bottom:18px;left:14px;color:#0284c7}
+#reset-all-btn{bottom:18px;right:14px}
+#note-btn{bottom:70px;right:14px;color:#059669}
+#list-btn{bottom:122px;right:14px}
+#drawer{position:fixed;inset:0;background:rgba(11,17,32,.96);z-index:2000;display:none;flex-direction:column;color:#f1f5f9;padding:14px}
+#drawer.open{display:flex}
+.d-hdr{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #1e293b;gap:6px}
+.d-hdr b{font-size:14px;white-space:nowrap}
+.d-hdr button{background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.d-list{flex:1;overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.n-card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px;display:flex;gap:10px;align-items:flex-start}
+.n-card img{width:80px;height:80px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer}
+.n-info{flex:1;font-size:12px;line-height:1.5}
+.n-acts{display:flex;gap:6px;margin-top:6px}
+.n-acts button{background:#2563eb;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer}
+    </style>
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <input type="file" id="xlsxFileInp" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="loadLocalXlsx(this)">
+    <div id="canvasWrapper">
+        <canvas id="mainCanvas"></canvas>
+        <div class="top-bar">
+            <button type="button" class="tb-btn tb-open" onclick="document.getElementById('xlsxFileInp').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>打开</span></button>
+            <select id="file-selector" class="tb-sel" onchange="loadCloudXlsx(this.value)"><option value="">项目...</option></select>
+            <select id="road-selector" class="tb-sel"><option>路线...</option></select>
+            <button class="tb-btn tb-gear" onclick="const m=document.getElementById('subMenu');m.style.display=m.style.display==='flex'?'none':'flex'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        </div>
+        <div id="subMenu">
+            <button id="toggleStakesBtn" class="active">🔢 显示桩号</button>
+            <button id="toggleThumbBtn" onclick="toggleNoteMode()">📌 图钉模式</button>
+            <button onclick="deleteCurrentLocalFile()">🗑 删除本机文件</button>
+            <button onclick="forceUpdateApp()">🔄 强制更新</button>
+        </div>
+        <div id="info-bar"><div><span class="status">⏳ 加载中...</span></div></div>
+        <button id="locate-btn" class="fab" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>
+        <button id="list-btn" class="fab" onclick="openDrawer()"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
+        <label id="note-btn" class="fab"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><input type="file" accept="image/*" capture="environment" hidden onchange="captureNote(this)"></label>
+        <button id="reset-all-btn" class="fab"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+    </div>
+    <div id="noteModal" onclick="if(event.target===this)this.style.display='none'" style="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2500;display:none;align-items:center;justify-content:center;padding:16px">
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:14px;max-width:420px;width:100%;overflow:hidden;color:#f1f5f9">
+            <img id="mImg" style="width:100%;max-height:55vh;object-fit:contain;background:#0b1120;display:block">
+            <div id="mText" style="padding:12px 14px;font-size:13px;line-height:1.6"></div>
+            <div style="display:flex;gap:8px;padding:0 14px 14px">
+                <button id="mShare" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:9px;font-weight:600">📤 发微信</button>
+                <button id="mSave" style="flex:1;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:9px;font-weight:600">⬇ 保存图</button>
+                <button onclick="document.getElementById('noteModal').style.display='none'" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:9px 14px">关闭</button>
+            </div>
+        </div>
+    </div>
+    <div id="drawer">
+        <div class="d-hdr"><b>📋 现场巡检台账</b><div style="display:flex;gap:6px"><button style="background:#16a34a;border:none" onclick="shareAllWechat()">📤 微信图文</button><button style="background:#2563eb;border:none" onclick="copyWechatReport()">📋 复制文本</button><button onclick="document.getElementById('drawer').classList.remove('open')">关闭</button></div></div>
+        <div class="d-list" id="noteList"></div>
+    </div>
+    <!-- 依赖 -->
+    <script src="./LL.js"></script>
+    <script>window.CONFIG = { data: [], roads: [] };</script>
+    <script src="./gesture.js"></script>
+
+    <script>
+        // ========================================================================
+        //  主应用逻辑
+        // ========================================================================
+        let roadList = [];
+        let fourParams = null;
+        let projectionType = 'utm';
+        let currentPos = null;
+        let currentRoadIndex = 0;
+        let allRoadPoints = [];
+        let showStakes = true;
+
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const transform = {
+            offsetX: 0,
+            offsetY: 0,
+            scale: 1,
+            minScale: 0.00001,
+            maxScale: 100
+        };
+
+        let gesture = null;
+
+        const infoBar = document.getElementById('info-bar');
+        const locateBtn = document.getElementById('locate-btn');
+        const roadSelector = document.getElementById('road-selector');
+        const resetAllBtn = document.getElementById('reset-all-btn');
+        const toggleStakesBtn = document.getElementById('toggleStakesBtn');
+
+        // ========================================================================
+        //  淡绿水面点击波纹动画
+        // ========================================================================
+        const waterRipples = [];
+        let rippleAnimId = null;
+
+        function spawnRipple(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            waterRipples.push({
+                x: clientX - rect.left,
+                y: clientY - rect.top,
+                radius: 4,
+                maxRadius: 65,
+                alpha: 0.48
+            });
+            if (!rippleAnimId) {
+                const tick = () => {
+                    draw();
+                    if (waterRipples.length > 0) {
+                        rippleAnimId = requestAnimationFrame(tick);
+                    } else {
+                        rippleAnimId = null;
+                    }
+                };
+                rippleAnimId = requestAnimationFrame(tick);
+            }
+        }
+
+        canvas.addEventListener('mousedown', e => spawnRipple(e.clientX, e.clientY));
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) {
+                spawnRipple(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        // ========================================================================
+        //  辅助函数
+        // ========================================================================
+        function getProjection() {
+            if (CONFIG.proj && CONFIG.proj.toLowerCase().includes('gao')) return 'gao';
+            return 'utm';
+        }
+
+        function generateRoadPoints(road) {
+            if (!road.pqx || road.pqx.length < 1) return [];
+            const pts = LL.hua_Dantiaoxianlu(road.pqx, null, null, 20, 0, 0);
+            if (!pts || pts.length === 0) return [];
+            return pts.map(pt => ({ x: pt[1], y: pt[2], stake: pt[0], azimuth: pt[3] }));
+        }
+
+        function planToScreen(px, py) {
+            return {
+                x: py * transform.scale + transform.offsetX,
+                y: -px * transform.scale + transform.offsetY
+            };
+        }
+
+        // ========================================================================
+        //  绘制（淡绿色水面 + 点击水纹）
+        // ========================================================================
+        function draw() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            ctx.scale(dpr, dpr);
+
+            const W = rect.width, H = rect.height;
+            ctx.clearRect(0, 0, W, H);
+
+            // 淡绿色水面径向渐变背景
+            const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.45, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
+            bgGrad.addColorStop(0, '#f2fbf7');
+            bgGrad.addColorStop(0.55, '#dcf0e7');
+            bgGrad.addColorStop(1, '#c5e4d6');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // 自适应坐标方里网 + 边缘坐标标尺
+            const rawG = 90 / Math.max(1e-6, transform.scale);
+            const gStep = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(v => v >= rawG) || 20000;
+            const minE = -transform.offsetX / transform.scale, maxE = (W - transform.offsetX) / transform.scale;
+            const maxN = transform.offsetY / transform.scale, minN = (transform.offsetY - H) / transform.scale;
+            ctx.lineWidth = 1; ctx.font = "10px monospace";
+            for (let e = Math.floor(minE / gStep) * gStep; e <= maxE; e += gStep) {
+                const sx = e * transform.scale + transform.offsetX;
+                const maj = Math.round(e / gStep) % 5 === 0;
+                ctx.strokeStyle = maj ? "rgba(30, 100, 78, 0.16)" : "rgba(30, 100, 78, 0.07)";
+                ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+                if (maj && sx > 35 && sx < W - 35) { ctx.fillStyle = "rgba(25, 85, 66, 0.55)"; ctx.fillText("E" + Math.round(e), sx + 3, H - 6); }
+            }
+            for (let n = Math.floor(minN / gStep) * gStep; n <= maxN; n += gStep) {
+                const sy = -n * transform.scale + transform.offsetY;
+                const maj = Math.round(n / gStep) % 5 === 0;
+                ctx.strokeStyle = maj ? "rgba(30, 100, 78, 0.16)" : "rgba(30, 100, 78, 0.07)";
+                ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+                if (maj && sy > 55 && sy < H - 55) { ctx.fillStyle = "rgba(25, 85, 66, 0.55)"; ctx.fillText("N" + Math.round(n), 6, sy - 3); }
+            }
+
+            if (allRoadPoints && allRoadPoints.length > 0) {
+                const colors = ['#1d4ed8', '#d97706', '#047857', '#7c3aed', '#dc2626', '#0f766e', '#b45309'];
+
+                // ---- 1. 道路线条 ----
+                for (let ri = 0; ri < allRoadPoints.length; ri++) {
+                    const road = allRoadPoints[ri];
+                    const pts = road.points || [];
+                    if (pts.length < 2) continue;
+                    const isCurrent = (ri === currentRoadIndex);
+                    const color = isCurrent ? colors[ri % colors.length] : colors[ri % colors.length] + '77';
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = isCurrent ? 3 : 1.5;
+                    ctx.beginPath();
+                    let first = true;
+                    for (const p of pts) {
+                        const s = planToScreen(p.x, p.y);
+                        if (first) { ctx.moveTo(s.x, s.y); first = false; } else ctx.lineTo(s.x, s.y);
+                    }
+                    ctx.stroke();
+                }
+
+                // ---- 2. 道路名称（与线条颜色一致） ----
+                const zoomLevel = transform.scale;
+                const showRouteNames = zoomLevel > 0.000003;
+                if (showRouteNames) {
+                    for (let ri = 0; ri < allRoadPoints.length; ri++) {
+                        const road = allRoadPoints[ri];
+                        const pts = road.points || [];
+                        if (pts.length < 2) continue;
+                        const isCurrent = (ri === currentRoadIndex);
+                        const color = isCurrent ? colors[ri % colors.length] : colors[ri % colors.length] + '99';
+                        const mid = Math.floor(pts.length / 2);
+                        if (mid < pts.length) {
+                            const p = pts[mid];
+                            const s = planToScreen(p.x, p.y);
+                            if (s.x >= -50 && s.x <= W + 50 && s.y >= -50 && s.y <= H + 50) {
+                                ctx.shadowBlur = 0;
+                                ctx.fillStyle = color;
+                                ctx.font = 'bold 12px sans-serif';
+                                const az = p.azimuth || 0;
+                                ctx.save();
+                                ctx.translate(s.x, s.y);
+                                ctx.rotate(az - Math.PI / 2);
+                                ctx.textAlign = 'center';
+                                ctx.fillText(road.name || '未命名', 0, -3);
+                                ctx.restore();
+                            }
+                        }
+                    }
+                }
+
+                // ---- 3. 桩号（与当前道路线条颜色一致，全彩） ----
+                if (showStakes) {
+                    const currentRoad = allRoadPoints[currentRoadIndex];
+                    if (currentRoad) {
+                        const pts = currentRoad.points;
+                        if (pts.length >= 2) {
+                            const scale = transform.scale;
+                            const targetPixel = 60;
+                            let step = Math.max(1, Math.round(targetPixel / (20 * scale)));
+                            ctx.font = 'bold 10px sans-serif';
+                            ctx.shadowColor = 'rgba(255,255,255,0.92)';
+                            ctx.shadowBlur = 3;
+                            ctx.fillStyle = colors[currentRoadIndex % colors.length];
+                            for (let i = 0; i < pts.length; i += step) {
+                                const p = pts[i];
+                                const s = planToScreen(p.x, p.y);
+                                if (s.x < -20 || s.x > W + 20 || s.y < -20 || s.y > H + 20) continue;
+                                const stakeStr = LL.hua_Num2K(p.stake);
+                                const az = p.azimuth || 0;
+                                ctx.save();
+                                ctx.translate(s.x, s.y);
+                                ctx.rotate(az);
+                                ctx.fillText(stakeStr, 0, -3);
+                                ctx.restore();
+                            }
+                            ctx.shadowBlur = 0;
+                        }
+                    }
+                }
+
+                for (const pt of (window.savedNotes || [])) {
+                    if (pt.road === (roadList[currentRoadIndex]?.name || "")) {
+                        const s = planToScreen(pt.x, pt.y);
+                        if (s.x >= -60 && s.x <= W + 60 && s.y >= -60 && s.y <= H + 60) {
+                            if (window.showNoteThumb && pt._imgObj && pt._imgObj.complete) {
+                                const sz = 46, bx = s.x + 8, by = s.y - sz - 8;
+                                ctx.strokeStyle = "#0d9488"; ctx.lineWidth = 1.5;
+                                ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(bx, by + sz); ctx.stroke();
+                                ctx.fillStyle = "#0d9488"; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); ctx.fill();
+                                ctx.save();
+                                ctx.beginPath(); ctx.roundRect(bx, by, sz, sz, 6); ctx.clip();
+                                ctx.drawImage(pt._imgObj, bx, by, sz, sz);
+                                ctx.restore();
+                                ctx.strokeStyle = "#0d9488"; ctx.lineWidth = 2;
+                                ctx.beginPath(); ctx.roundRect(bx, by, sz, sz, 6); ctx.stroke();
+                            } else {
+                                ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+                                ctx.fillText("📌", s.x, s.y);
+                            }
+                        }
+                    }
+                }
+
+                // ---- 4. 当前位置 ----
+                if (currentPos) {
+                    const [x, y] = currentPos;
+                    const s = planToScreen(x, y);
+                    ctx.font = '24px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('🚶', s.x, s.y);
+                    const grad = ctx.createRadialGradient(s.x, s.y, 4, s.x, s.y, 30);
+                    grad.addColorStop(0, 'rgba(13, 148, 136, 0.32)');
+                    grad.addColorStop(1, 'rgba(13, 148, 136, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, 30, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                ctx.fillStyle = '#476b5e';
+                ctx.font = '16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('加载道路数据...', W / 2, H / 2);
+            }
+
+            // ---- 5. 轻柔点击水波纹（置于最上层） ----
+            for (let i = waterRipples.length - 1; i >= 0; i--) {
+                const r = waterRipples[i];
+                r.radius += 1.05;
+                r.alpha *= 0.962;
+                if (r.alpha < 0.015 || r.radius > r.maxRadius) {
+                    waterRipples.splice(i, 1);
+                    continue;
+                }
+                // 外圈主波纹
+                ctx.beginPath();
+                ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(42, 138, 108, ${r.alpha.toFixed(3)})`;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // 内圈伴随细纹
+                if (r.radius > 14) {
+                    ctx.beginPath();
+                    ctx.arc(r.x, r.y, r.radius * 0.6, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(72, 172, 138, ${(r.alpha * 0.55).toFixed(3)})`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // ========================================================================
+        //  视图控制
+        // ========================================================================
+        function fitToRoad(roadPoints) {
+            if (!roadPoints || roadPoints.length === 0) return;
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            for (const p of roadPoints) {
+                if (p.x < minX) minX = p.x;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.y > maxY) maxY = p.y;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const W = rect.width, H = rect.height;
+            const margin = 40;
+            const rangeX = maxX - minX || 1;
+            const rangeY = maxY - minY || 1;
+            let newScale = Math.min((W - 2 * margin) / rangeY, (H - 2 * margin) / rangeX);
+            newScale = Math.min(transform.maxScale, Math.max(transform.minScale, newScale));
+            const centerX = (minX + maxX) / 2;
+            const centerY = (minY + maxY) / 2;
+            const newOffsetX = W / 2 - centerY * newScale;
+            const newOffsetY = H / 2 + centerX * newScale;
+
+            if (gesture) {
+                gesture.setTransform(newOffsetX, newOffsetY, newScale);
+            } else {
+                transform.offsetX = newOffsetX;
+                transform.offsetY = newOffsetY;
+                transform.scale = newScale;
+                draw();
+            }
+        }
+
+        function fitToAllRoads() {
+            let allPoints = [];
+            for (const road of allRoadPoints) allPoints = allPoints.concat(road.points);
+            fitToRoad(allPoints);
+        }
+
+        // ========================================================================
+        //  道路管理
+        // ========================================================================
+        function updateRoads() {
+            allRoadPoints = roadList.map((road, idx) => ({
+                name: road.name,
+                points: generateRoadPoints(road),
+                isCurrent: (idx === currentRoadIndex)
+            }));
+            draw();
+        }
+
+        function switchRoad(idx) {
+            currentRoadIndex = idx;
+            try {
+                const st = JSON.parse(localStorage.getItem("ll_state_v1") || "{}");
+                st.roadIdx = idx;
+                localStorage.setItem("ll_state_v1", JSON.stringify(st));
+            } catch {}
+            updateRoads();
+            const road = allRoadPoints[idx];
+            if (road && road.points.length > 0) fitToRoad(road.points);
+            if (currentPos) updatePosition(null, null);
+        }
+
+        // ========================================================================
+        //  位置与信息
+        // ========================================================================
+        function updatePosition(lon, lat) {
+            if (!fourParams || !currentPos) {
+                infoBar.innerHTML = `<div><span class="status">📍 等待定位...</span></div>`;
+                locateBtn.disabled = true;
+                draw();
+                return;
+            }
+            const road = roadList[currentRoadIndex];
+            if (!road) {
+                infoBar.innerHTML = `<div><span class="status">❌ 道路未加载</span></div>`;
+                return;
+            }
+            const [x, y] = currentPos;
+            const [k, pj] = LL.hua_Fs(road.pqx, x, y);
+            if (k === -1 || k === -2 || k === -3 || (k === 0 && pj === 0)) {
+                infoBar.innerHTML = `<div><span class="status">⚡ 偏离路线 ⚡</span></div>`;
+                locateBtn.disabled = false;
+                draw();
+                return;
+            }
+            const azRad = LL.hua_Fwj(road.pqx[0][1], road.pqx[0][2], x, y)[1];
+            const azDms = LL.hua_radiansToDMS_度分秒(azRad);
+            const kStr = LL.hua_Num2K(k);
+            infoBar.innerHTML = `
+                <div>
+                    <span class="stake">${kStr}</span><br>
+                    <span class="offset">偏距 ${pj.toFixed(1)}m</span>
+                </div>
+            `;
+            locateBtn.disabled = false;
+            draw();
+        }
+
+        function locateToCurrent() {
+            if (!currentPos) { if (fourParams) startGps(); return; }
+            const [x, y] = currentPos;
+            const rect = canvas.getBoundingClientRect();
+            const W = rect.width, H = rect.height;
+            const s = planToScreen(x, y);
+            const newOffsetX = transform.offsetX + W / 2 - s.x;
+            const newOffsetY = transform.offsetY + H / 2 - s.y;
+            if (gesture) {
+                gesture.setTransform(newOffsetX, newOffsetY, transform.scale);
+            } else {
+                transform.offsetX = newOffsetX;
+                transform.offsetY = newOffsetY;
+                draw();
+            }
+            infoBar.innerHTML = `<div><span class="status">📍 已定位</span></div>`;
+            setTimeout(() => { if (currentPos) updatePosition(null, null); }, 800);
+        }
+
+        function resetAllView() { fitToAllRoads(); }
+
+        function toggleStakes() {
+            showStakes = !showStakes;
+            toggleStakesBtn.classList.toggle('active');
+            toggleStakesBtn.textContent = showStakes ? '🔢 显示桩号' : '🔢 隐藏桩号';
+            draw();
+        }
+
+        // ========================================================================
+        //  初始化
+        // ========================================================================
+        function initFromConfig() {
+            if (!CONFIG.roads || CONFIG.roads.length === 0) {
+                infoBar.innerHTML = `<div><span class="status">❌ 请配置 CONFIG</span></div>`;
+                return false;
+            }
+            projectionType = getProjection();
+            const center = CONFIG.center || 0;
+            const srcXy = CONFIG.data.map(p => {
+                if (projectionType === 'gao') {
+                    const g = LL.hua_Gauss_proj(p.L, p.B, center);
+                    return [g[0], g[1]];
+                } else {
+                    const u = LL.hua_Utm_proj(p.L, p.B);
+                    return [u[0], u[1]];
+                }
+            });
+            const srcFlat = [], tgtFlat = [];
+            CONFIG.data.forEach((p, i) => {
+                srcFlat.push(srcXy[i][0], srcXy[i][1]);
+                tgtFlat.push(p.x, p.y);
+            });
+            if (srcFlat.length >= 4) {
+                const [dx, dy, rot, scale] = LL.hua_Cs4(srcFlat, tgtFlat);
+                fourParams = { dx, dy, rot, scale };
+            } else { fourParams = null; }
+
+            roadList = CONFIG.roads;
+            roadSelector.innerHTML = '';
+            roadList.forEach((r, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = r.name;
+                roadSelector.appendChild(opt);
+            });
+            roadSelector.value = 0;
+            currentRoadIndex = 0;
+
+            updateRoads();
+
+            // 创建手势控制器
+            if (!gesture) {
+                gesture = new GestureController(canvas, {
+                    onTransform: (offsetX, offsetY, scale) => {
+                        transform.offsetX = offsetX;
+                        transform.offsetY = offsetY;
+                        transform.scale = scale;
+                        draw();
+                    },
+                    minScale: transform.minScale,
+                    maxScale: transform.maxScale
+                });
+            }
+
+            // 适配到第一条道路
+            const firstRoad = allRoadPoints[0];
+            if (firstRoad && firstRoad.points.length > 0) {
+                fitToRoad(firstRoad.points);
+            }
+
+            locateBtn.onclick = locateToCurrent;
+            locateBtn.disabled = true;
+            resetAllBtn.onclick = resetAllView;
+            roadSelector.onchange = function() { switchRoad(parseInt(this.value)); };
+            toggleStakesBtn.onclick = toggleStakes;
+
+            infoBar.innerHTML = `<div><span class="status">📍 等待定位...</span></div>`;
+            return true;
+        }
+
+        // ========================================================================
+        //  GPS
+        // ========================================================================
+        let watchId = null;
+
+        function startGps() {
+            if (!navigator.geolocation) {
+                infoBar.innerHTML = `<div><span class="status">❌ 浏览器不支持GPS</span></div>`;
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lon = pos.coords.longitude, lat = pos.coords.latitude;
+                    const center = CONFIG.center || 0;
+                    let projCoord;
+                    if (projectionType === 'gao') {
+                        const g = LL.hua_Gauss_proj(lon, lat, center);
+                        projCoord = [g[0], g[1]];
+                    } else {
+                        const u = LL.hua_Utm_proj(lon, lat);
+                        projCoord = [u[0], u[1]];
+                    }
+                    const [northing, easting] = projCoord;
+                    const [x, y] = LL.hua_FourParameterTransform(northing, easting,
+                        fourParams.dx, fourParams.dy, fourParams.rot, fourParams.scale);
+                    currentPos = [x, y];
+                    updatePosition(lon, lat);
+                    locateBtn.disabled = false;
+                    if (watchId) navigator.geolocation.clearWatch(watchId);
+                    watchId = navigator.geolocation.watchPosition(
+                        (pos2) => {
+                            const lon2 = pos2.coords.longitude, lat2 = pos2.coords.latitude;
+                            let projCoord2;
+                            if (projectionType === 'gao') {
+                                const g2 = LL.hua_Gauss_proj(lon2, lat2, center);
+                                projCoord2 = [g2[0], g2[1]];
+                            } else {
+                                const u2 = LL.hua_Utm_proj(lon2, lat2);
+                                projCoord2 = [u2[0], u2[1]];
+                            }
+                            const [northing2, easting2] = projCoord2;
+                            const [x2, y2] = LL.hua_FourParameterTransform(northing2, easting2,
+                                fourParams.dx, fourParams.dy, fourParams.rot, fourParams.scale);
+                            currentPos = [x2, y2];
+                            updatePosition(lon2, lat2);
+                            locateBtn.disabled = false;
+                        },
+                        () => {},
+                        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+                    );
+                },
+                (err) => {
+                    locateBtn.disabled = false; infoBar.innerHTML = `<div><span class="status">⚠️ 请开启手机定位后点 📍 重试</span></div>`;
+                },
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+            );
+        }
+
+        // ========================================================================
+        //  启动与文件加载
+        // ========================================================================
+            
+        async function applyXlsxConfig(cfg, label, savedRoadIdx = 0) {
+            window.CONFIG = cfg;
+            if (initFromConfig()) {
+                const targetIdx = (savedRoadIdx >= 0 && savedRoadIdx < cfg.roads.length) ? savedRoadIdx : 0;
+                if (targetIdx > 0) {
+                    roadSelector.value = targetIdx;
+                    switchRoad(targetIdx);
+                } else {
+                    fitToAllRoads();
+                }
+                if (fourParams) startGps();
+                infoBar.innerHTML = `<div><span class="stake">${label}</span> <span class="offset">· ${cfg.roads[targetIdx].name}</span></div>`;
+            }
+        }
+        
+                // ========================================================================
+        //  本机文件 IndexedDB 历史存储 & 下拉框联动
+        // ========================================================================
+        function openLocalFilesDb() {
+            return new Promise((res, rej) => {
+                const req = indexedDB.open("ll_local_files_db", 1);
+                req.onupgradeneeded = e => e.target.result.createObjectStore("files", { keyPath: "name" });
+                req.onsuccess = e => res(e.target.result);
+                req.onerror = e => rej(e.target.error);
+            });
+        }
+        async function deleteCurrentLocalFile() {
+            const m = document.getElementById('subMenu');
+            if (m) m.style.display = 'none';
+
+            const fsel = document.getElementById("file-selector");
+            const val = fsel ? fsel.value : "";
+            if (!val.startsWith("local:")) {
+                alert("当前未选中本机历史文件，请先在顶部下拉框中选择要删除的本机文件。");
+                return;
+            }
+            const name = val.slice(6);
+            if (!confirm(`确定要从本机历史记录中删除「${name}」吗？`)) return;
+
+            try {
+                const db = await openLocalFilesDb();
+                await new Promise(res => {
+                    const tx = db.transaction("files", "readwrite");
+                    tx.objectStore("files").delete(name);
+                    tx.oncomplete = res;
+                });
+            } catch (e) {
+                alert("删除失败: " + e.message);
+                return;
+            }
+
+            await rebuildProjectSelector();
+            const remainingLocals = Object.keys(localFileMap);
+            if (remainingLocals.length > 0) {
+                const nextLocal = "local:" + remainingLocals[0];
+                fsel.value = nextLocal;
+                await onProjectSelectChange(nextLocal, 0);
+            } else if (cloudFileList.length > 0) {
+                const nextCloud = "cloud:" + cloudFileList[0];
+                fsel.value = nextCloud;
+                await onProjectSelectChange(nextCloud, 0);
+            } else {
+                localStorage.removeItem("ll_state_v1");
+                allRoadPoints = [];
+                roadList = [];
+                roadSelector.innerHTML = `<option>路线...</option>`;
+                infoBar.innerHTML = `<div><span class="status">📍 已删除，请打开新文件</span></div>`;
+                draw();
+            }
+        }
+
+        async function saveLocalFileHistory(name, cfg) {
+            try {
+                const db = await openLocalFilesDb();
+                await new Promise(res => {
+                    const tx = db.transaction("files", "readwrite");
+                    tx.objectStore("files").put({ name, cfg, time: Date.now() });
+                    tx.oncomplete = res;
+                });
+            } catch (e) { console.warn("保存本机文件历史失败:", e); }
+        }
+
+        async function getAllLocalFileHistory() {
+            try {
+                const db = await openLocalFilesDb();
+                return await new Promise(res => {
+                    const req = db.transaction("files", "readonly").objectStore("files").getAll();
+                    req.onsuccess = () => res((req.result || []).sort((a, b) => b.time - a.time));
+                });
+            } catch { return []; }
+        }
+
+        let cloudFileList = [];
+        let localFileMap = {};
+
+        async function rebuildProjectSelector(selectedValue = "") {
+            const fsel = document.getElementById("file-selector");
+            const locals = await getAllLocalFileHistory();
+            localFileMap = {};
+            locals.forEach(item => { localFileMap[item.name] = item.cfg; });
+
+            fsel.innerHTML = "";
+            if (cloudFileList.length === 0 && locals.length === 0) {
+                fsel.innerHTML = `<option value="">无项目...</option>`;
+                return;
+            }
+            if (locals.length > 0) {
+                const grpLocal = document.createElement("optgroup");
+                grpLocal.label = "本机历史文件";
+                locals.forEach(item => {
+                    const opt = document.createElement("option");
+                    opt.value = "local:" + item.name;
+                    opt.textContent = "📁 " + item.name.replace(/\.xlsx$/i, "");
+                    grpLocal.appendChild(opt);
+                });
+                fsel.appendChild(grpLocal);
+            }
+            if (cloudFileList.length > 0) {
+                const grpCloud = document.createElement("optgroup");
+                grpCloud.label = "云端项目";
+                cloudFileList.forEach(p => {
+                    const opt = document.createElement("option");
+                    opt.value = "cloud:" + p;
+                    opt.textContent = p.split("/").pop().replace(/\.xlsx$/i, "");
+                    grpCloud.appendChild(opt);
+                });
+                fsel.appendChild(grpCloud);
+            }
+            if (selectedValue) fsel.value = selectedValue;
+        }
+
+        async function onProjectSelectChange(val, savedRoadIdx = 0) {
+            if (!val) return;
+            if (val.startsWith("local:")) {
+                const name = val.slice(6);
+                const cfg = localFileMap[name];
+                if (cfg) {
+                    localStorage.setItem("ll_state_v1", JSON.stringify({ type: "local", name, roadIdx: savedRoadIdx }));
+                    await applyXlsxConfig(cfg, name, savedRoadIdx);
+                }
+            } else if (val.startsWith("cloud:")) {
+                await loadCloudXlsx(val.slice(6), savedRoadIdx);
+            }
+        }
+
+        async function loadLocalXlsx(inp) {
+            const f = inp.files && inp.files[0];
+            if (!f) { inp.value = ''; return; }
+            try {
+                infoBar.innerHTML = `<div><span class="status">⏳ 解析 ${f.name}...</span></div>`;
+                const buf = await f.arrayBuffer();
+                if (!buf || buf.byteLength === 0) throw new Error("无法读取文件内容，请先保存到本地再打开");
+                const cfg = await LL.parseXlsx(buf);
+                if (!cfg.roads || cfg.roads.length === 0) {
+                    infoBar.innerHTML = `<div><span class="status">❌ 无有效平曲线 (${(cfg.sheetNames||[]).join(",")})</span></div>`;
+                    return;
+                }
+                await saveLocalFileHistory(f.name, cfg);
+                await rebuildProjectSelector("local:" + f.name);
+                localStorage.setItem("ll_state_v1", JSON.stringify({ type: "local", name: f.name, roadIdx: 0 }));
+                await applyXlsxConfig(cfg, f.name, 0);
+            } catch (e) {
+                infoBar.innerHTML = `<div><span class="status">❌ ${e.message}</span></div>`;
+            } finally {
+                inp.value = '';
+            }
+        }
+
+        async function loadCloudXlsx(path, savedRoadIdx = 0) {
+            if (!path) return;
+            try {
+                const name = path.split("/").pop();
+                infoBar.innerHTML = `<div><span class="status">⏳ 加载 ${name}...</span></div>`;
+                const res = await fetch(encodeURI(path));
+                if (!res.ok) return;
+                const cfg = await LL.parseXlsx(await res.arrayBuffer());
+                localStorage.setItem("ll_state_v1", JSON.stringify({ type: "cloud", path, roadIdx: savedRoadIdx }));
+                await applyXlsxConfig(cfg, name, savedRoadIdx);
+            } catch (e) {
+                infoBar.innerHTML = `<div><span class="status">❌ ${e.message}</span></div>`;
+            }
+        }
+
+        (async () => {
+            const fsel = document.getElementById("file-selector");
+            fsel.onchange = function() { onProjectSelectChange(this.value, 0); };
+
+            try {
+                const r = await fetch("data/index.json?t=" + Date.now());
+                if (r.ok) cloudFileList = await r.json();
+            } catch {}
+
+            await rebuildProjectSelector();
+
+            const stRaw = localStorage.getItem("ll_state_v1");
+            if (stRaw) {
+                try {
+                    const st = JSON.parse(stRaw);
+                    if (st.type === "local" && st.name && localFileMap[st.name]) {
+                        fsel.value = "local:" + st.name;
+                        await applyXlsxConfig(localFileMap[st.name], st.name, st.roadIdx || 0);
+                        return;
+                    }
+                    if (st.type === "cloud" && st.path && cloudFileList.includes(st.path)) {
+                        fsel.value = "cloud:" + st.path;
+                        await loadCloudXlsx(st.path, st.roadIdx || 0);
+                        return;
+                    }
+                } catch {}
+            }
+            if (cloudFileList.length) {
+                fsel.value = "cloud:" + cloudFileList[0];
+                await loadCloudXlsx(cloudFileList[0], 0);
+            }
+        })();
+
+
+    
+        window.savedNotes = [];
+        function openNoteDb() {
+            return new Promise((res, rej) => {
+                const req = indexedDB.open("ll_notes_db", 1);
+                req.onupgradeneeded = e => e.target.result.createObjectStore("notes", { keyPath: "id" });
+                req.onsuccess = e => res(e.target.result);
+                req.onerror = e => rej(e.target.error);
+            });
+        }
+        async function refreshNotes() {
+            try {
+                const db = await openNoteDb();
+                window.savedNotes = await new Promise(res => {
+                    const req = db.transaction("notes", "readonly").objectStore("notes").getAll();
+                    req.onsuccess = () => res((req.result || []).sort((a, b) => b.id - a.id));
+                });
+                window.savedNotes.forEach(n => {
+                    if (n.img && !n._imgObj) {
+                        const im = new Image(); im.onload = () => draw(); im.src = n.img; n._imgObj = im;
+                    }
+                });
+                draw();
+            } catch {}
+        }
+
+        window.showNoteThumb = localStorage.getItem("ll_note_thumb") === "1";
+        function syncThumbBtn() {
+            const b = document.getElementById("toggleThumbBtn");
+            if (!b) return;
+            b.classList.toggle("active", window.showNoteThumb);
+            b.textContent = window.showNoteThumb ? "🖼 缩略图模式" : "📌 图钉模式";
+        }
+        function toggleNoteMode() {
+            window.showNoteThumb = !window.showNoteThumb;
+            localStorage.setItem("ll_note_thumb", window.showNoteThumb ? "1" : "0");
+            syncThumbBtn();
+            draw();
+        }
+        syncThumbBtn();
+
+        refreshNotes();
+
+        async function captureNote(inp) {
+            const file = inp.files[0]; inp.value = "";
+            if (!file) return;
+            const road = roadList[currentRoadIndex];
+            if (!road) { alert("请先加载路线数据！"); return; }
+            let x, y;
+            if (currentPos) { [x, y] = currentPos; }
+            else {
+                const rect = canvas.getBoundingClientRect();
+                y = (rect.width / 2 - transform.offsetX) / transform.scale;
+                x = -(rect.height / 2 - transform.offsetY) / transform.scale;
+            }
+            const [k, pj] = LL.hua_Fs(road.pqx, x, y);
+            const kStr = k >= 0 ? LL.hua_Num2K(k) : "路线外";
+            const sideStr = k >= 0 ? (Math.abs(pj) < 0.05 ? "中桩" : (pj < 0 ? `左 ${Math.abs(pj).toFixed(2)}m` : `右 ${pj.toFixed(2)}m`)) : `偏距 ${pj.toFixed(1)}m`;
+            const remark = prompt(`当前位置: ${road.name} ${kStr} (${sideStr})\n请输入现场巡检问题描述/备注:`, "现场巡检正常");
+            if (remark === null) return;
+
+            const d = new Date(), pad2 = n => String(n).padStart(2, "0"); const timeStr = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+            const imgUrl = URL.createObjectURL(file);
+            const img = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = imgUrl; });
+            const maxW = 1280, sc = Math.min(1, maxW / img.width);
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+            const cx = c.getContext("2d");
+            cx.drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(imgUrl);
+
+            const fs = Math.max(18, Math.round(c.width * 0.024));
+            const pad = Math.round(fs * 0.7), lh = Math.round(fs * 1.45);
+            const lines = [
+                `路线桩号: ${road.name}  ${kStr}  (${sideStr})`,
+                `平面坐标: X=${x.toFixed(3)}  Y=${y.toFixed(3)}`,
+                `现场备注: ${remark || "无"}`,
+                `拍摄时间: ${timeStr}`
+            ];
+            const boxH = pad * 2 + lh * lines.length;
+            cx.fillStyle = "rgba(15, 23, 42, 0.75)"; cx.fillRect(0, c.height - boxH, c.width, boxH);
+            cx.fillStyle = "#38bdf8"; cx.fillRect(0, c.height - boxH, 6, boxH);
+            cx.font = `bold ${fs}px sans-serif`;
+            lines.forEach((ln, idx) => { cx.fillStyle = idx === 0 ? "#4ade80" : "#f8fafc"; cx.fillText(ln, pad + 8, c.height - boxH + pad + fs + idx * lh); });
+
+            const rec = { id: Date.now(), road: road.name, kStr, sideStr, x: x.toFixed(3), y: y.toFixed(3), remark: remark || "无", timeStr, img: c.toDataURL("image/jpeg", 0.85) };
+            const db = await openNoteDb();
+            await new Promise(res => { const tx = db.transaction("notes", "readwrite"); tx.objectStore("notes").put(rec); tx.oncomplete = res; });
+            await refreshNotes();
+            infoBar.innerHTML = `<div><span class="stake">✅ 已打点存证</span> <span class="offset">${kStr}</span></div>`;
+        }
+
+        async function openDrawer() {
+            await refreshNotes();
+            const box = document.getElementById("noteList");
+            box.innerHTML = window.savedNotes.length ? "" : "<div style='text-align:center;color:#94a3b8;margin-top:40px'>暂无巡检打点记录，点击右下角 📷 即可现场拍照打点</div>";
+            window.savedNotes.forEach((n, idx) => {
+                const div = document.createElement("div"); div.className = "n-card";
+                div.innerHTML = `<img src="${n.img}" onclick="dlImg(${n.id})"><div class="n-info"><b style="color:#4fc3f7">${idx + 1}. ${n.road} ${n.kStr}</b> (${n.sideStr})<br>备注: ${n.remark}<br><span style="color:#94a3b8">${n.timeStr}</span><div class="n-acts"><button style="background:#16a34a" onclick="shareSingleWechat(${n.id})">📤发微信</button>
+                    <button onclick="dlImg(${n.id})">⬇保存图</button><button style="background:#dc2626" onclick="delNote(${n.id})">删除</button></div></div>`;
+                box.appendChild(div);
+            });
+            document.getElementById("drawer").classList.add("open");
+        }
+        function dlImg(id) { const n = window.savedNotes.find(x => x.id === id); if (!n) return; const a = document.createElement("a"); a.href = n.img; a.download = `${n.road}_${n.kStr.replace("+","_")}.jpg`; a.click(); }
+        async function delNote(id) { const db = await openNoteDb(); await new Promise(res => { const tx = db.transaction("notes", "readwrite"); tx.objectStore("notes").delete(id); tx.oncomplete = res; }); openDrawer(); }
+
+        async function dataUrlToFile(dataUrl, filename) {
+            const res = await fetch(dataUrl);
+            const blob = await res.blob();
+            return new File([blob], filename, { type: "image/jpeg" });
+        }
+        async function shareSingleWechat(id) {
+            const n = window.savedNotes.find(x => x.id === id); if (!n) return;
+            const txt = `【现场巡检】${n.road} ${n.kStr}（${n.sideStr}）\n备注：${n.remark}\n坐标：X=${n.x}, Y=${n.y}\n时间：${n.timeStr}`;
+            try {
+                const file = await dataUrlToFile(n.img, `${n.road}_${n.kStr.replace("+","_")}.jpg`);
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], text: txt, title: "现场巡检" });
+                    return;
+                }
+            } catch (e) { if (e.name === "AbortError") return; }
+            await navigator.clipboard.writeText(txt);
+            dlImg(id);
+            alert("已复制文字并保存水印图，请前往微信发送");
+        }
+        async function shareAllWechat() {
+            if (!window.savedNotes.length) { alert("暂无巡检记录"); return; }
+            const projName = document.getElementById("file-selector")?.selectedOptions[0]?.text || "道路项目";
+            const lines = [`【${projName} · 现场巡检汇报】`, `日期：${window.savedNotes[0].timeStr.split(" ")[0]}（共 ${window.savedNotes.length} 处）`];
+            window.savedNotes.forEach((n, i) => lines.push(`${i + 1}. [${n.road}] ${n.kStr}（${n.sideStr}）\n   备注：${n.remark}\n   坐标：X=${n.x}, Y=${n.y} (${n.timeStr})`));
+            const txt = lines.join("\n");
+            try {
+                const files = await Promise.all(window.savedNotes.slice(0, 9).map((n, i) => dataUrlToFile(n.img, `${i+1}_${n.road}_${n.kStr.replace("+","_")}.jpg`)));
+                if (navigator.canShare && navigator.canShare({ files })) {
+                    await navigator.share({ files, text: txt, title: projName + "巡检汇报" });
+                    return;
+                }
+            } catch (e) { if (e.name === "AbortError") return; }
+            await navigator.clipboard.writeText(txt);
+            alert("✅ 已复制全部微信汇报文本！");
+        }
+
+
+        function showNoteModal(pt) {
+            document.getElementById("mImg").src = pt.img;
+            document.getElementById("mText").innerHTML = `<b style="color:#4fc3f7;font-size:0.95rem">${pt.road} · ${pt.kStr}</b>（${pt.sideStr}）<br>备注：${pt.remark}<br>坐标：X=${pt.x}, Y=${pt.y}<br><span style="color:#94a3b8;font-size:0.78rem">${pt.timeStr}</span>`;
+            document.getElementById("mShare").onclick = () => shareSingleWechat(pt.id);
+            document.getElementById("mSave").onclick = () => dlImg(pt.id);
+            document.getElementById("noteModal").style.display = "flex";
+        }
+        canvas.addEventListener("click", e => {
+            if (!window.savedNotes || !window.savedNotes.length) return;
+            const rect = canvas.getBoundingClientRect();
+            const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+            const curName = roadList[currentRoadIndex]?.name || "";
+            for (const pt of window.savedNotes) {
+                if (pt.road !== curName) continue;
+                const s = planToScreen(pt.x, pt.y);
+                const hit = window.showNoteThumb
+                    ? (cx >= s.x - 4 && cx <= s.x + 58 && cy >= s.y - 58 && cy <= s.y + 8)
+                    : (Math.hypot(cx - s.x, cy - (s.y - 9)) <= 22);
+                if (hit) { showNoteModal(pt); break; }
+            }
+        });
+
+        function copyWechatReport() {
+            if (!window.savedNotes.length) { alert("暂无巡检记录可复制"); return; }
+            const projName = document.getElementById("file-selector")?.selectedOptions[0]?.text || "道路项目";
+            const lines = [`【${projName} · 现场巡检汇报】`, `共记录 ${window.savedNotes.length} 处点位：`];
+            window.savedNotes.forEach((n, i) => lines.push(`${i + 1}. [${n.road}] ${n.kStr}（${n.sideStr}）\n   备注：${n.remark}\n   坐标：X=${n.x}, Y=${n.y} (${n.timeStr})`));
+            navigator.clipboard.writeText(lines.join("\n")).then(() => alert("✅ 已复制微信汇报文本！可直接前往微信群粘贴发送。"));
+        }
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!refreshing) { refreshing = true; location.reload(); }
+            });
+            navigator.serviceWorker.register('sw.js').then(reg => {
+                setInterval(() => { if (navigator.onLine) reg.update(); }, 60000);
+            });
+        }
+        async function forceUpdateApp() {
+            if (!navigator.onLine) { alert("当前处于离线状态，无法拉取更新"); return; }
+            infoBar.innerHTML = `<div><span class="status">🔄 正在检查并拉取最新版本...</span></div>`;
+            if ('caches' in window) {
+                const ks = await caches.keys();
+                await Promise.all(ks.map(k => caches.delete(k)));
+            }
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.unregister()));
+            }
+            location.replace(location.pathname + "?v=" + Date.now());
+        }
+    </script>
+</body>
+</html>

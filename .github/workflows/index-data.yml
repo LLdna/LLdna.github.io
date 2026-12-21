@@ -1,0 +1,28 @@
+name: Update XLSX Index & Offline Cache
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'data/*.xlsx'
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync data/index.json and sw.js
+        run: |
+          python3 -c '
+          import os, json, time
+          files = sorted(["data/" + f for f in os.listdir("data") if f.lower().endswith(".xlsx")])
+          open("data/index.json", "w", encoding="utf-8").write(json.dumps(files, ensure_ascii=False))
+          assets = ["./", "./index.html", "./LL.js", "./gesture.js", "./manifest.json", "./icon.png", "./data/index.json"] + ["./" + f for f in files]
+          sw = open("sw.js", encoding="utf-8").read()
+          sw = "const CACHE = \x27lldna-v" + str(int(time.time())) + "\x27;\nconst ASSETS = " + json.dumps(assets, ensure_ascii=False) + ";\n" + sw[sw.find("self.addEventListener"):]
+          open("sw.js", "w", encoding="utf-8").write(sw)
+          '
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/index.json sw.js
+          git diff --cached --quiet || (git commit -m "chore: auto sync xlsx index & offline cache" && git push)
