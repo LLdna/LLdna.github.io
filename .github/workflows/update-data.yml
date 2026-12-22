@@ -1,0 +1,63 @@
+name: 自动更新数据清单与缓存版本
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'data/*.xlsx'
+      - 'index.html'
+      - 'LL.js'
+      - 'gesture.js'
+      - 'manifest.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-index-and-sw:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 自动生成 data/index.json 并刷新 sw.js 缓存版本号
+        run: |
+          python3 - << 'EOF'
+          import glob, json, os, re, time
+
+          # 1. 自动扫描 data/ 下的所有 .xlsx 文件（排除 Excel 临时锁文件 ~$）
+          files = sorted([
+              f.replace("\\", "/")
+              for f in glob.glob("data/*.xlsx")
+              if not os.path.basename(f).startswith("~$")
+          ])
+
+          os.makedirs("data", exist_ok=True)
+          with open("data/index.json", "w", encoding="utf-8") as f:
+              json.dump(files, f, ensure_ascii=False, indent=2)
+          print("已更新 data/index.json:", files)
+
+          # 2. 自动更新 sw.js 的 CACHE 版本号与预缓存文件列表
+          if os.path.exists("sw.js"):
+              with open("sw.js", "r", encoding="utf-8") as f:
+                  sw = f.read()
+
+              new_ver = f"lldna-v{int(time.time())}"
+              sw = re.sub(r"const\s+CACHE\s*=\s*['\"][^'\"]+['\"]", f"const CACHE = '{new_ver}'", sw)
+
+              base_assets = ["./", "./index.html", "./LL.js", "./gesture.js", "./manifest.json", "./icon.png", "./data/index.json"]
+              all_assets = base_assets + ["./" + p for p in files]
+              sw = re.sub(r"const\s+ASSETS\s*=\s*\[[^\]]*\]", f"const ASSETS = {json.dumps(all_assets, ensure_ascii=False)}", sw)
+
+              with open("sw.js", "w", encoding="utf-8") as f:
+                  f.write(sw)
+              print("已更新 sw.js 缓存版本:", new_ver)
+          EOF
+
+      - name: 自动提交变更
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add data/index.json sw.js
+          git diff --cached --quiet || (git commit -m "chore: 自动更新 data/index.json 与离线缓存" && git push)

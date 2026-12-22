@@ -2,21 +2,35 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#e4f4ed" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    
     <title>LL-web</title>
     <style>
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#dcf0e7;overflow:hidden;height:100dvh;color:#1e293b}
 #canvasWrapper{position:relative;width:100vw;height:100dvh;background:#dcf0e7;touch-action:none;overflow:hidden}
 #mainCanvas{display:block;width:100%;height:100%;background:transparent;touch-action:none;cursor:grab}
-.top-bar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:5px 8px;background:rgba(255,255,255,.84);backdrop-filter:blur(12px);border:1px solid rgba(56,142,112,.25);border-radius:14px;box-shadow:0 8px 24px rgba(15,60,45,.12);width:max-content;max-width:calc(100vw - 16px)}
+.top-bar{position:absolute;top:calc(12px + env(safe-area-inset-top, 0px));left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:5px 8px;background:rgba(255,255,255,.84);backdrop-filter:blur(12px);border:1px solid rgba(56,142,112,.25);border-radius:14px;box-shadow:0 8px 24px rgba(15,60,45,.12);width:max-content;max-width:calc(100vw - 16px)}
+
+
 .tb-btn,.tb-sel{height:30px;border-radius:9px;border:1px solid rgba(56,142,112,.22);background:rgba(240,250,246,.92);color:#134e4a;font-size:12px;font-weight:600;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;outline:none}
 .tb-open{background:#0d9488;border-color:#0f766e;color:#fff;gap:4px;flex-shrink:0}
 .tb-sel{max-width:96px}
 .tb-gear{width:30px;padding:0;flex-shrink:0}
-#subMenu{position:absolute;top:58px;right:12px;z-index:25;display:none;flex-direction:column;gap:6px;padding:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border:1px solid rgba(56,142,112,.25);border-radius:12px;box-shadow:0 10px 28px rgba(15,60,45,.16)}
+#subMenu{position:absolute;top:calc(58px + env(safe-area-inset-top, 0px));right:12px;z-index:25;display:none;flex-direction:column;gap:6px;padding:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border:1px solid rgba(56,142,112,.25);border-radius:12px;box-shadow:0 10px 28px rgba(15,60,45,.16)}
+
+
+
 #subMenu button{height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(56,142,112,.18);background:#f0fdfa;color:#115e59;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+
+
 #subMenu button.active{background:#ccfbf1;border-color:#0d9488;color:#0f766e}
+
+
 #info-bar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:15;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border:1px solid rgba(13,148,136,.3);border-radius:14px;padding:8px 16px;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(15,60,45,.14);min-width:185px;max-width:calc(100vw - 124px);font-size:12px;line-height:1.45}
 #info-bar .stake{font-size:16px;font-weight:700;color:#0f766e}
 #info-bar .offset{color:#1e293b;font-weight:600}
